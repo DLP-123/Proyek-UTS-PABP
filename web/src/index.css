@@ -306,3 +306,35 @@ p {
     overflow-x: auto;
   }
 }
+
+/* Kartu ringkasan */
+.kartu-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 14px;
+  margin-bottom: 24px;
+}
+.kartu {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px;
+  box-shadow: var(--shadow);
+}
+.kartu-angka {
+  font-size: 2rem;
+  font-weight: 700;
+}
+.kartu-label {
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+/* Tombol Detail (satu-satunya tombol di sel) tidak boleh merah */
+td button:only-child {
+  background: linear-gradient(90deg, var(--primary), var(--primary-2));
+}
+td button:only-child:hover:not(:disabled) {
+  box-shadow: 0 8px 20px var(--ring);
+}
