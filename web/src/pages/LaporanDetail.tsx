@@ -1,9 +1,8 @@
 import { useEffect, useState } from "react";
 import { getLaporanById, getPenangananLaporan } from "../api/laporan";
-import { getPelaporById } from "../api/pelapor";
 import { deletePenanganan } from "../api/penanganan";
 import { ApiError } from "../api/client";
-import type { Laporan, Pelapor, Penanganan } from "../types";
+import type { Laporan, Penanganan } from "../types";
 import PenangananForm from "./PenangananForm";
 import PenangananEditForm from "./PenangananEditForm";
 import StatusBadge from "../komponen/StatusBadge";
@@ -25,12 +24,10 @@ function formatTanggal(s: string): string {
 
 export default function LaporanDetail({ id, onKembali }: Props) {
   const [laporan, setLaporan] = useState<Laporan | null>(null);
-  const [pelapor, setPelapor] = useState<Pelapor | null>(null);
   const [riwayat, setRiwayat] = useState<Penanganan[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [refresh, setRefresh] = useState(0);
-
 
   const [editing, setEditing] = useState<Penanganan | null>(null);
   const [aksiError, setAksiError] = useState<string | null>(null);
@@ -44,14 +41,10 @@ export default function LaporanDetail({ id, onKembali }: Props) {
         setLoading(true);
         setError(null);
         const l = await getLaporanById(id);
-        const [r, p] = await Promise.all([
-          getPenangananLaporan(id),
-          getPelaporById(l.pelapor_id).catch(() => null),
-        ]);
+        const r = await getPenangananLaporan(id);
         if (!batal) {
           setLaporan(l);
           setRiwayat(r);
-          setPelapor(p);
         }
       } catch (err) {
         if (!batal) {
@@ -107,7 +100,21 @@ export default function LaporanDetail({ id, onKembali }: Props) {
       <table border={1} cellPadding={8}>
         <tbody>
           <tr><th>Status</th><td><StatusBadge status={laporan.status} /></td></tr>
-          <tr><th>Pelapor</th><td>{pelapor ? pelapor.nama : `(id ${laporan.pelapor_id})`}</td></tr>
+          <tr><th>Kode Pelacakan</th><td>{laporan.kode_pelacakan}</td></tr>
+          <tr>
+            <th>Pelapor</th>
+            <td>
+              {laporan.is_anonim === 1 ? (
+                "Anonim"
+              ) : (
+                <>
+                  {laporan.pelapor_nama ?? "-"}
+                  {laporan.pelapor_email ? ` · ${laporan.pelapor_email}` : ""}
+                  {laporan.pelapor_telepon ? ` · ${laporan.pelapor_telepon}` : ""}
+                </>
+              )}
+            </td>
+          </tr>
           <tr><th>Kategori</th><td>{laporan.kategori || "-"}</td></tr>
           <tr><th>Lokasi</th><td>{laporan.lokasi || "-"}</td></tr>
           <tr><th>Deskripsi</th><td>{laporan.deskripsi || "-"}</td></tr>

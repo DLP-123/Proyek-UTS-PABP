@@ -1,16 +1,18 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { createPenanganan } from "../api/penanganan";
+import { getPetugas } from "../api/client";
 import { DAFTAR_STATUS } from "../types";
 import type { StatusLaporan } from "../types";
 
 interface Props {
   laporanId: number;
-  onSukses: () => void; 
+  onSukses: () => void;
 }
 
 export default function PenangananForm({ laporanId, onSukses }: Props) {
-  const [petugas, setPetugas] = useState("");
+  // Nama petugas terisi otomatis dari akun yang sedang login.
+  const [petugas, setPetugas] = useState(getPetugas()?.nama ?? "");
   const [catatan, setCatatan] = useState("");
 
   const [statusBaru, setStatusBaru] = useState<StatusLaporan | "">("");
@@ -35,7 +37,7 @@ export default function PenangananForm({ laporanId, onSukses }: Props) {
         catatan: catatan.trim() || undefined,
         status_baru: statusBaru || undefined,
       });
-      setPetugas("");
+      setPetugas(getPetugas()?.nama ?? "");
       setCatatan("");
       setStatusBaru("");
       onSukses();

@@ -1,9 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { getLaporan, deleteLaporan } from "../api/laporan";
-import { ApiError } from "../api/client";
+import { getLaporan } from "../api/laporan";
 import { DAFTAR_STATUS } from "../types";
 import type { Laporan, StatusLaporan } from "../types";
-import LaporanEditForm from "./LaporanEditForm";
 import StatusBadge from "../komponen/StatusBadge";
 
 interface Props {
@@ -15,10 +13,6 @@ export default function LaporanList({ onDetail }: Props) {
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
-  const [editing, setEditing] = useState<Laporan | null>(null);
-  const [aksiError, setAksiError] = useState<string | null>(null);
-  const [deletingId, setDeletingId] = useState<number | null>(null);
-
   const [filter, setFilter] = useState<StatusLaporan | "">("");
 
   const [search, setSearch] = useState("");
@@ -27,18 +21,18 @@ export default function LaporanList({ onDetail }: Props) {
   const reqId = useRef(0);
 
   const muat = useCallback(async () => {
-  const myId = ++reqId.current;
-  try {
-    const data = await getLaporan(filter || undefined, searchAktif || undefined);
-    if (myId !== reqId.current) return;
-    setLaporan(data);
-    setError(null);
-  } catch (err) {
-    if (myId !== reqId.current) return;
-    setError(err instanceof Error ? err.message : "Terjadi kesalahan.");
-  } finally {
-    if (myId === reqId.current) setLoading(false);
-  }
+    const myId = ++reqId.current;
+    try {
+      const data = await getLaporan(filter || undefined, searchAktif || undefined);
+      if (myId !== reqId.current) return;
+      setLaporan(data);
+      setError(null);
+    } catch (err) {
+      if (myId !== reqId.current) return;
+      setError(err instanceof Error ? err.message : "Terjadi kesalahan.");
+    } finally {
+      if (myId === reqId.current) setLoading(false);
+    }
   }, [filter, searchAktif]);
 
   useEffect(() => {
@@ -50,42 +44,12 @@ export default function LaporanList({ onDetail }: Props) {
       setSearchAktif(search.trim());
     }, 300);
 
-
-  return () => clearTimeout(timer);
+    return () => clearTimeout(timer);
   }, [search]);
 
   function ubahFilter(nilai: StatusLaporan | "") {
     setLoading(true);
     setFilter(nilai);
-  }
-
-  async function handleHapus(l: Laporan) {
-    if (!window.confirm(`Hapus laporan "${l.judul}"?`)) return;
-
-    setAksiError(null);
-    setDeletingId(l.id);
-    try {
-      await deleteLaporan(l.id);
-      await muat();
-    } catch (err) {
-      setAksiError(err instanceof Error ? err.message : "Gagal menghapus.");
-      if (err instanceof ApiError && err.status === 404) await muat();
-    } finally {
-      setDeletingId(null);
-    }
-  }
-
-  if (editing) {
-    return (
-      <LaporanEditForm
-        laporan={editing}
-        onBatal={() => setEditing(null)}
-        onSelesai={async () => {
-          setEditing(null);
-          await muat();
-        }}
-      />
-    );
   }
 
   const kontrolFilter = (
@@ -116,8 +80,6 @@ export default function LaporanList({ onDetail }: Props) {
     </div>
   );
 
-  const pesanAksi = aksiError && <p style={{ color: "red" }}>{aksiError}</p>;
-
   if (loading) {
     return (
       <>
@@ -140,12 +102,11 @@ export default function LaporanList({ onDetail }: Props) {
     return (
       <>
         {kontrolFilter}
-        {pesanAksi}
-         <p>
-           {searchAktif || filter
-              ? "Laporan tidak tepat dengan pencarian atau filter."
-              : "Belum ada laporan."}
-         </p>
+        <p>
+          {searchAktif || filter
+            ? "Laporan tidak tepat dengan pencarian atau filter."
+            : "Belum ada laporan."}
+        </p>
       </>
     );
   }
@@ -153,12 +114,12 @@ export default function LaporanList({ onDetail }: Props) {
   return (
     <>
       {kontrolFilter}
-      {pesanAksi}
       <table border={1} cellPadding={8}>
         <thead>
           <tr>
             <th>ID</th>
             <th>Judul</th>
+            <th>Pelapor</th>
             <th>Kategori</th>
             <th>Lokasi</th>
             <th>Status</th>
@@ -170,19 +131,12 @@ export default function LaporanList({ onDetail }: Props) {
             <tr key={l.id}>
               <td>{l.id}</td>
               <td>{l.judul}</td>
+              <td>{l.is_anonim === 1 ? "Anonim" : (l.pelapor_nama ?? "-")}</td>
               <td>{l.kategori || "-"}</td>
               <td>{l.lokasi || "-"}</td>
               <td><StatusBadge status={l.status} /></td>
               <td>
-                <button onClick={() => onDetail(l.id)}>Detail</button>{" "}
-                <button onClick={() => setEditing(l)}>Edit</button>{" "}
-                <button
-                  className="bahaya"
-                  onClick={() => handleHapus(l)}
-                  disabled={deletingId === l.id}
-                >
-                  {deletingId === l.id ? "Menghapus..." : "Hapus"}
-                </button>
+                <button onClick={() => onDetail(l.id)}>Detail</button>
               </td>
             </tr>
           ))}
