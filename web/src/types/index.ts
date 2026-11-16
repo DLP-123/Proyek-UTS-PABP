@@ -19,7 +19,9 @@ export interface Pelapor {
 
 export interface Laporan {
   id: number;
-  pelapor_id: number;
+  pelapor_id: number | null; // null = laporan anonim
+  is_anonim: number; // 0 atau 1
+  kode_pelacakan: string;
   judul: string;
   deskripsi: string | null;
   kategori: string | null;
@@ -27,6 +29,17 @@ export interface Laporan {
   status: StatusLaporan;
   created_at: string;
   updated_at: string;
+  pelapor_nama: string | null;
+  pelapor_email: string | null;
+  pelapor_telepon: string | null;
+}
+
+export interface StatistikLaporan {
+  total: number;
+  Baru: number;
+  Diproses: number;
+  Selesai: number;
+  Ditolak: number;
 }
 
 export interface Penanganan {
