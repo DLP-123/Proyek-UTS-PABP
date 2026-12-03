@@ -3,14 +3,17 @@ import {
   ActivityIndicator,
   Pressable,
   ScrollView,
+  Share,
   StyleSheet,
   Switch,
   Text,
   TextInput,
   View,
 } from "react-native";
+import * as Clipboard from "expo-clipboard";
 import { buatLaporan } from "../api";
 import { simpanKode } from "../storage";
+import { gaya, jarak, warna } from "../theme";
 import type { LaporanInput } from "../types";
 
 export default function BuatLaporanScreen() {
@@ -27,6 +30,8 @@ export default function BuatLaporanScreen() {
   const [formError, setFormError] = useState<string | null>(null);
   // Berisi kode pelacakan setelah laporan berhasil dibuat.
   const [kodeBaru, setKodeBaru] = useState<string | null>(null);
+  // true selama 2 detik setelah kode disalin.
+  const [tersalin, setTersalin] = useState(false);
 
   function resetForm() {
     setAnonim(false);
@@ -39,6 +44,7 @@ export default function BuatLaporanScreen() {
     setLokasi("");
     setFormError(null);
     setKodeBaru(null);
+    setTersalin(false);
   }
 
   async function handleKirim() {
@@ -77,88 +83,136 @@ export default function BuatLaporanScreen() {
     }
   }
 
+  // ---- FITUR BARU: salin kode ke clipboard ----
+  async function salinKode() {
+    if (!kodeBaru) return;
+    await Clipboard.setStringAsync(kodeBaru);
+    setTersalin(true);
+    setTimeout(() => setTersalin(false), 2000);
+  }
+
+  // ---- FITUR BARU: bagikan kode lewat menu share bawaan HP ----
+  async function bagikanKode() {
+    if (!kodeBaru) return;
+    try {
+      await Share.share({ message: `Kode pelacakan laporan saya: ${kodeBaru}` });
+    } catch {
+      // Pengguna menutup menu bagikan: tidak perlu ditangani.
+    }
+  }
+
   // ---- Tampilan setelah sukses ----
   if (kodeBaru) {
     return (
-      <View style={styles.container}>
-        <Text style={styles.judul}>Laporan terkirim ✅</Text>
-        <Text style={styles.label}>Kode pelacakan kamu:</Text>
-        <Text selectable style={styles.kode}>
-          {kodeBaru}
-        </Text>
-        <Text style={styles.catatan}>
-          Simpan kode ini. Kode juga tersimpan di menu Laporan Saya, dan bisa
-          dipakai di menu Lacak untuk melihat status laporan.
-        </Text>
-        <Pressable style={styles.tombol} onPress={resetForm}>
-          <Text style={styles.tombolTeks}>Buat Laporan Lagi</Text>
+      <ScrollView contentContainerStyle={gaya.layar}>
+        <View style={[gaya.kartu, styles.kartuSukses]}>
+          <Text style={styles.centang}>✅</Text>
+          <Text style={gaya.judul}>Laporan terkirim</Text>
+          <Text style={[gaya.subjudul, styles.tengah]}>
+            Simpan kode ini untuk memantau status laporanmu.
+          </Text>
+
+          <Text selectable style={styles.kode}>
+            {kodeBaru}
+          </Text>
+
+          <Pressable style={[gaya.tombolSekunder, styles.penuh]} onPress={salinKode}>
+            <Text style={gaya.tombolSekunderTeks}>
+              {tersalin ? "Tersalin ✓" : "📋 Salin Kode"}
+            </Text>
+          </Pressable>
+          <Pressable style={[gaya.tombolSekunder, styles.penuh]} onPress={bagikanKode}>
+            <Text style={gaya.tombolSekunderTeks}>📤 Bagikan</Text>
+          </Pressable>
+        </View>
+
+        <Pressable style={gaya.tombol} onPress={resetForm}>
+          <Text style={gaya.tombolTeks}>Buat Laporan Lagi</Text>
         </Pressable>
-      </View>
+      </ScrollView>
     );
   }
 
   // ---- Tampilan form ----
   return (
-    <ScrollView contentContainerStyle={styles.container}>
-      <Text style={styles.judul}>Buat Laporan</Text>
+    <ScrollView contentContainerStyle={gaya.layar} keyboardShouldPersistTaps="handled">
+      <Text style={gaya.judul}>Buat Laporan</Text>
+      <Text style={gaya.subjudul}>Laporkan keluhan fasilitas atau layanan kampus.</Text>
 
-      <View style={styles.baris}>
-        <Text style={styles.labelBaris}>Laporkan sebagai anonim</Text>
-        <Switch value={anonim} onValueChange={setAnonim} />
+      <View style={gaya.kartu}>
+        <Text style={gaya.judulKartu}>Identitas</Text>
+
+        <View style={styles.baris}>
+          <View style={styles.barisTeks}>
+            <Text style={styles.labelBaris}>Laporkan sebagai anonim</Text>
+            <Text style={styles.catatanKecil}>
+              Identitasmu tidak disimpan. Status tetap bisa dipantau lewat kode.
+            </Text>
+          </View>
+          <Switch
+            value={anonim}
+            onValueChange={setAnonim}
+            trackColor={{ true: warna.primer }}
+          />
+        </View>
+
+        {!anonim && (
+          <>
+            <Text style={gaya.label}>Nama (wajib)</Text>
+            <TextInput style={gaya.input} value={nama} onChangeText={setNama} />
+
+            <Text style={gaya.label}>Email</Text>
+            <TextInput
+              style={gaya.input}
+              value={email}
+              onChangeText={setEmail}
+              keyboardType="email-address"
+              autoCapitalize="none"
+            />
+
+            <Text style={gaya.label}>Telepon</Text>
+            <TextInput
+              style={gaya.input}
+              value={telepon}
+              onChangeText={setTelepon}
+              keyboardType="phone-pad"
+            />
+          </>
+        )}
       </View>
 
-      {!anonim && (
-        <>
-          <Text style={styles.label}>Nama (wajib)</Text>
-          <TextInput style={styles.input} value={nama} onChangeText={setNama} />
+      <View style={gaya.kartu}>
+        <Text style={gaya.judulKartu}>Isi Laporan</Text>
 
-          <Text style={styles.label}>Email</Text>
-          <TextInput
-            style={styles.input}
-            value={email}
-            onChangeText={setEmail}
-            keyboardType="email-address"
-            autoCapitalize="none"
-          />
+        <Text style={gaya.label}>Judul (wajib)</Text>
+        <TextInput style={gaya.input} value={judul} onChangeText={setJudul} />
 
-          <Text style={styles.label}>Telepon</Text>
-          <TextInput
-            style={styles.input}
-            value={telepon}
-            onChangeText={setTelepon}
-            keyboardType="phone-pad"
-          />
-        </>
-      )}
+        <Text style={gaya.label}>Deskripsi</Text>
+        <TextInput
+          style={[gaya.input, gaya.inputBesar]}
+          value={deskripsi}
+          onChangeText={setDeskripsi}
+          multiline
+        />
 
-      <Text style={styles.label}>Judul (wajib)</Text>
-      <TextInput style={styles.input} value={judul} onChangeText={setJudul} />
+        <Text style={gaya.label}>Kategori</Text>
+        <TextInput style={gaya.input} value={kategori} onChangeText={setKategori} />
 
-      <Text style={styles.label}>Deskripsi</Text>
-      <TextInput
-        style={[styles.input, styles.inputBesar]}
-        value={deskripsi}
-        onChangeText={setDeskripsi}
-        multiline
-      />
+        <Text style={gaya.label}>Lokasi</Text>
+        <TextInput style={gaya.input} value={lokasi} onChangeText={setLokasi} />
+      </View>
 
-      <Text style={styles.label}>Kategori</Text>
-      <TextInput style={styles.input} value={kategori} onChangeText={setKategori} />
-
-      <Text style={styles.label}>Lokasi</Text>
-      <TextInput style={styles.input} value={lokasi} onChangeText={setLokasi} />
-
-      {formError && <Text style={styles.error}>{formError}</Text>}
+      {formError && <Text style={gaya.error}>{formError}</Text>}
 
       <Pressable
-        style={[styles.tombol, submitting && styles.tombolMati]}
+        style={[gaya.tombol, submitting && gaya.tombolMati]}
         onPress={handleKirim}
         disabled={submitting}
       >
         {submitting ? (
           <ActivityIndicator color="#fff" />
         ) : (
-          <Text style={styles.tombolTeks}>Kirim Laporan</Text>
+          <Text style={gaya.tombolTeks}>Kirim Laporan</Text>
         )}
       </Pressable>
     </ScrollView>
@@ -166,41 +220,19 @@ export default function BuatLaporanScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { padding: 16 },
-  judul: { fontSize: 22, fontWeight: "700", marginBottom: 12 },
-  baris: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 8,
-  },
-  labelBaris: { fontSize: 15, fontWeight: "600" },
-  label: { fontSize: 13, fontWeight: "600", color: "#475569", marginTop: 12 },
-  input: {
-    borderWidth: 1,
-    borderColor: "#cbd5e1",
-    borderRadius: 8,
-    padding: 10,
-    marginTop: 4,
-    backgroundColor: "#fff",
-  },
-  inputBesar: { minHeight: 90, textAlignVertical: "top" },
-  error: { color: "#dc2626", marginTop: 12 },
-  tombol: {
-    backgroundColor: "#4f46e5",
-    borderRadius: 10,
-    padding: 14,
-    alignItems: "center",
-    marginTop: 20,
-  },
-  tombolMati: { opacity: 0.6 },
-  tombolTeks: { color: "#fff", fontWeight: "600", fontSize: 16 },
+  kartuSukses: { alignItems: "center", paddingVertical: jarak.xl },
+  centang: { fontSize: 40, marginBottom: jarak.sm },
+  tengah: { textAlign: "center" },
   kode: {
-    fontSize: 28,
-    fontWeight: "700",
-    letterSpacing: 1,
-    marginVertical: 8,
-    color: "#4f46e5",
+    fontSize: 30,
+    fontWeight: "800",
+    letterSpacing: 2,
+    color: warna.primer,
+    marginBottom: jarak.md,
   },
-  catatan: { color: "#64748b", marginTop: 8 },
+  penuh: { alignSelf: "stretch" },
+  baris: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  barisTeks: { flex: 1, paddingRight: jarak.md },
+  labelBaris: { fontSize: 15, fontWeight: "600", color: warna.teks },
+  catatanKecil: { fontSize: 12, color: warna.teksRedup, marginTop: 2 },
 });
