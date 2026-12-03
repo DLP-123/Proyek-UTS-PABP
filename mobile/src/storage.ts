@@ -18,3 +18,9 @@ export async function simpanKode(kode: string): Promise<void> {
   if (daftar.includes(kode)) return;
   await AsyncStorage.setItem(KEY, JSON.stringify([kode, ...daftar]));
 }
+
+// Menghapus satu kode dari daftar tersimpan.
+export async function hapusKode(kode: string): Promise<void> {
+  const daftar = await getKodeTersimpan();
+  await AsyncStorage.setItem(KEY, JSON.stringify(daftar.filter((k) => k !== kode)));
+}

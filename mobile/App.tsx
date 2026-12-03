@@ -9,23 +9,34 @@ import {
   View,
 } from "react-native";
 import BuatLaporanScreen from "./src/screens/BuatLaporanScreen";
+import LacakScreen from "./src/screens/LacakScreen";
+import LaporanSayaScreen from "./src/screens/LaporanSayaScreen";
 
 type Tab = "buat" | "lacak" | "saya";
 
 export default function App() {
   const [tab, setTab] = useState<Tab>("buat");
+  // Kode yang dipilih dari Laporan Saya, supaya layar Lacak langsung mencarinya.
+  const [kodeLacak, setKodeLacak] = useState<string | undefined>(undefined);
+
+  function bukaLacak(kode?: string) {
+    setKodeLacak(kode);
+    setTab("lacak");
+  }
 
   return (
     <SafeAreaView style={styles.root}>
       <View style={styles.isi}>
         {tab === "buat" && <BuatLaporanScreen />}
-        {tab === "lacak" && <Text style={styles.sementara}>Layar Lacak (segera)</Text>}
-        {tab === "saya" && <Text style={styles.sementara}>Laporan Saya (segera)</Text>}
+        {tab === "lacak" && (
+          <LacakScreen key={kodeLacak ?? "kosong"} kodeAwal={kodeLacak} />
+        )}
+        {tab === "saya" && <LaporanSayaScreen onPilih={bukaLacak} />}
       </View>
 
       <View style={styles.tabBar}>
         <TabTombol label="Buat" aktif={tab === "buat"} onPress={() => setTab("buat")} />
-        <TabTombol label="Lacak" aktif={tab === "lacak"} onPress={() => setTab("lacak")} />
+        <TabTombol label="Lacak" aktif={tab === "lacak"} onPress={() => bukaLacak(undefined)} />
         <TabTombol label="Laporan Saya" aktif={tab === "saya"} onPress={() => setTab("saya")} />
       </View>
     </SafeAreaView>
@@ -52,11 +63,9 @@ const styles = StyleSheet.create({
   root: {
     flex: 1,
     backgroundColor: "#f5f7fb",
-    // Di Android, SafeAreaView bawaan tidak memberi jarak dari status bar.
     paddingTop: Platform.OS === "android" ? StatusBar.currentHeight ?? 0 : 0,
   },
   isi: { flex: 1 },
-  sementara: { padding: 16, color: "#64748b" },
   tabBar: {
     flexDirection: "row",
     borderTopWidth: 1,
