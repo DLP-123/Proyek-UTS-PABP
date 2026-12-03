@@ -11,6 +11,7 @@ import {
 import { lacakLaporan } from "../api";
 import { formatTanggal } from "../format";
 import StatusBadge from "../components/StatusBadge";
+import { gaya, jarak, radius, warna } from "../theme";
 import type { HasilLacak } from "../types";
 
 interface Props {
@@ -40,59 +41,66 @@ export default function LacakScreen({ kodeAwal }: Props) {
     }
   }
 
-  // Kalau dibuka dari Laporan Saya, langsung cari kode yang dipilih.
   useEffect(() => {
     if (kodeAwal) cari(kodeAwal);
   }, []);
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
-      <Text style={styles.judul}>Lacak Laporan</Text>
+    <ScrollView contentContainerStyle={gaya.layar} keyboardShouldPersistTaps="handled">
+      <Text style={gaya.judul}>Lacak Laporan</Text>
+      <Text style={gaya.subjudul}>Masukkan kode untuk melihat status dan riwayat penanganan.</Text>
 
-      <Text style={styles.label}>Kode pelacakan</Text>
-      <TextInput
-        style={styles.input}
-        value={kode}
-        onChangeText={setKode}
-        placeholder="LPR-XXXXXX"
-        autoCapitalize="characters"
-        autoCorrect={false}
-      />
+      <View style={gaya.kartu}>
+        <Text style={[gaya.label, styles.labelAtas]}>Kode pelacakan</Text>
+        <TextInput
+          style={gaya.input}
+          value={kode}
+          onChangeText={setKode}
+          placeholder="LPR-XXXXXX"
+          autoCapitalize="characters"
+          autoCorrect={false}
+        />
 
-      <Pressable
-        style={[styles.tombol, loading && styles.tombolMati]}
-        onPress={() => cari(kode)}
-        disabled={loading}
-      >
-        {loading ? (
-          <ActivityIndicator color="#fff" />
-        ) : (
-          <Text style={styles.tombolTeks}>Cari</Text>
-        )}
-      </Pressable>
+        <Pressable
+          style={[gaya.tombol, loading && gaya.tombolMati]}
+          onPress={() => cari(kode)}
+          disabled={loading}
+        >
+          {loading ? (
+            <ActivityIndicator color="#fff" />
+          ) : (
+            <Text style={gaya.tombolTeks}>Cari</Text>
+          )}
+        </Pressable>
+      </View>
 
-      {error && <Text style={styles.error}>{error}</Text>}
+      {error && <Text style={gaya.error}>{error}</Text>}
 
       {hasil && (
-        <View style={styles.kartu}>
+        <View style={gaya.kartu}>
           <Text style={styles.kode}>{hasil.kode_pelacakan}</Text>
           <Text style={styles.judulLaporan}>{hasil.judul}</Text>
           <StatusBadge status={hasil.status} />
 
-          <Text style={styles.info}>Kategori: {hasil.kategori || "-"}</Text>
-          <Text style={styles.info}>Lokasi: {hasil.lokasi || "-"}</Text>
-          <Text style={styles.info}>Dibuat: {formatTanggal(hasil.created_at)}</Text>
-          <Text style={styles.info}>Diperbarui: {formatTanggal(hasil.updated_at)}</Text>
+          <View style={styles.info}>
+            <Text style={styles.infoTeks}>📍 {hasil.lokasi || "-"}</Text>
+            <Text style={styles.infoTeks}>🏷️ {hasil.kategori || "-"}</Text>
+            <Text style={styles.infoTeks}>🕒 Dibuat {formatTanggal(hasil.created_at)}</Text>
+            <Text style={styles.infoTeks}>🔄 Diperbarui {formatTanggal(hasil.updated_at)}</Text>
+          </View>
 
-          <Text style={styles.subjudul}>Riwayat Penanganan</Text>
+          <Text style={gaya.judulKartu}>Riwayat Penanganan</Text>
           {hasil.riwayat.length === 0 ? (
-            <Text style={styles.info}>Belum ada penanganan.</Text>
+            <Text style={styles.infoTeks}>Belum ada penanganan.</Text>
           ) : (
             hasil.riwayat.map((r, i) => (
-              <View key={i} style={styles.riwayat}>
-                <Text style={styles.waktu}>{formatTanggal(r.created_at)}</Text>
-                <Text>{r.catatan || "(tanpa catatan)"}</Text>
-                {r.status_baru && <StatusBadge status={r.status_baru} />}
+              <View key={i} style={styles.langkah}>
+                <View style={styles.titik} />
+                <View style={styles.langkahIsi}>
+                  <Text style={styles.waktu}>{formatTanggal(r.created_at)}</Text>
+                  <Text style={styles.catatan}>{r.catatan || "(tanpa catatan)"}</Text>
+                  {r.status_baru && <StatusBadge status={r.status_baru} />}
+                </View>
               </View>
             ))
           )}
@@ -103,46 +111,35 @@ export default function LacakScreen({ kodeAwal }: Props) {
 }
 
 const styles = StyleSheet.create({
-  container: { padding: 16 },
-  judul: { fontSize: 22, fontWeight: "700", marginBottom: 12 },
-  label: { fontSize: 13, fontWeight: "600", color: "#475569" },
-  input: {
-    borderWidth: 1,
-    borderColor: "#cbd5e1",
-    borderRadius: 8,
-    padding: 10,
-    marginTop: 4,
-    backgroundColor: "#fff",
-  },
-  tombol: {
-    backgroundColor: "#4f46e5",
-    borderRadius: 10,
-    padding: 14,
-    alignItems: "center",
-    marginTop: 14,
-  },
-  tombolMati: { opacity: 0.6 },
-  tombolTeks: { color: "#fff", fontWeight: "600", fontSize: 16 },
-  error: { color: "#dc2626", marginTop: 12 },
-  kartu: {
-    backgroundColor: "#fff",
-    borderRadius: 12,
-    padding: 16,
-    marginTop: 18,
-    borderWidth: 1,
-    borderColor: "#e2e8f0",
-    gap: 6,
-  },
-  kode: { fontSize: 13, fontWeight: "700", color: "#4f46e5", letterSpacing: 1 },
-  judulLaporan: { fontSize: 18, fontWeight: "700" },
-  info: { color: "#475569" },
-  subjudul: { fontSize: 15, fontWeight: "700", marginTop: 12 },
-  riwayat: {
-    borderLeftWidth: 3,
-    borderLeftColor: "#c7d2fe",
-    paddingLeft: 10,
-    marginTop: 6,
+  labelAtas: { marginTop: 0 },
+  kode: { fontSize: 13, fontWeight: "800", color: warna.primer, letterSpacing: 1.5 },
+  judulLaporan: { fontSize: 19, fontWeight: "800", color: warna.teks, marginVertical: jarak.xs },
+  info: {
+    backgroundColor: "#f8fafc",
+    borderRadius: radius.md,
+    padding: jarak.md,
+    marginVertical: jarak.md,
     gap: 4,
   },
-  waktu: { fontSize: 12, color: "#64748b" },
+  infoTeks: { color: warna.teksRedup, fontSize: 14 },
+  langkah: { flexDirection: "row", marginTop: jarak.sm },
+  titik: {
+    width: 10,
+    height: 10,
+    borderRadius: radius.pil,
+    backgroundColor: warna.primer,
+    marginTop: 5,
+    marginRight: jarak.md,
+  },
+  langkahIsi: {
+    flex: 1,
+    gap: 4,
+    borderLeftWidth: 2,
+    borderLeftColor: "#c7d2fe",
+    paddingLeft: jarak.md,
+    marginLeft: -15,
+    paddingBottom: jarak.sm,
+  },
+  waktu: { fontSize: 12, color: warna.teksRedup },
+  catatan: { color: warna.teks, fontSize: 14 },
 });
