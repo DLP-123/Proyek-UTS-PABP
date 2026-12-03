@@ -12,7 +12,8 @@ import { lacakLaporan } from "../api";
 import { formatTanggal } from "../format";
 import { getKodeTersimpan, hapusKode } from "../storage";
 import StatusBadge from "../components/StatusBadge";
-import type { HasilLacak } from "../types";
+import { gaya, jarak, radius, warna } from "../theme";
+import type { HasilLacak, StatusLaporan } from "../types";
 
 interface Item {
   kode: string;
@@ -24,10 +25,15 @@ interface Props {
   onPilih: (kode: string) => void;
 }
 
+// "" = semua status.
+const OPSI_FILTER: (StatusLaporan | "")[] = ["", "Baru", "Diproses", "Selesai", "Ditolak"];
+
 export default function LaporanSayaScreen({ onPilih }: Props) {
   const [items, setItems] = useState<Item[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  // ---- FITUR BARU: filter status ----
+  const [filter, setFilter] = useState<StatusLaporan | "">("");
 
   const muat = useCallback(async () => {
     const daftarKode = await getKodeTersimpan();
@@ -60,36 +66,72 @@ export default function LaporanSayaScreen({ onPilih }: Props) {
     await muat();
   }
 
+  // Jumlah laporan per status, untuk label chip. "" = jumlah semua kode.
+  function hitung(opsi: StatusLaporan | ""): number {
+    if (opsi === "") return items.length;
+    return items.filter((i) => i.data?.status === opsi).length;
+  }
+
+  // Item error (kode tidak ditemukan) hanya tampil di filter "Semua".
+  const tampil = items.filter((i) => filter === "" || i.data?.status === filter);
+
   if (loading) {
-    return <ActivityIndicator style={{ marginTop: 40 }} />;
+    return <ActivityIndicator style={{ marginTop: 40 }} color={warna.primer} />;
   }
 
   return (
     <ScrollView
-      contentContainerStyle={styles.container}
+      contentContainerStyle={gaya.layar}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={segarkan} />}
     >
-      <Text style={styles.judul}>Laporan Saya</Text>
+      <Text style={gaya.judul}>Laporan Saya</Text>
+      <Text style={gaya.subjudul}>Tarik layar ke bawah untuk menyegarkan status.</Text>
+
+      {items.length > 0 && (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.chipBaris}
+        >
+          {OPSI_FILTER.map((o) => {
+            const aktif = filter === o;
+            return (
+              <Pressable
+                key={o || "semua"}
+                onPress={() => setFilter(o)}
+                style={[styles.chip, aktif && styles.chipAktif]}
+              >
+                <Text style={[styles.chipTeks, aktif && styles.chipTeksAktif]}>
+                  {o || "Semua"} ({hitung(o)})
+                </Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      )}
 
       {items.length === 0 && (
         <Text style={styles.kosong}>
-          Belum ada laporan di perangkat ini. Laporan yang kamu buat akan muncul
-          di sini. Tarik layar ke bawah untuk menyegarkan status.
+          Belum ada laporan di perangkat ini. Laporan yang kamu buat akan muncul di sini.
         </Text>
       )}
 
-      {items.map((item) =>
+      {items.length > 0 && tampil.length === 0 && (
+        <Text style={styles.kosong}>Tidak ada laporan berstatus "{filter}".</Text>
+      )}
+
+      {tampil.map((item) =>
         item.data ? (
-          <Pressable key={item.kode} style={styles.kartu} onPress={() => onPilih(item.kode)}>
+          <Pressable key={item.kode} style={gaya.kartu} onPress={() => onPilih(item.kode)}>
             <Text style={styles.kode}>{item.kode}</Text>
             <Text style={styles.judulLaporan}>{item.data.judul}</Text>
             <StatusBadge status={item.data.status} />
             <Text style={styles.waktu}>
-              Diperbarui: {formatTanggal(item.data.updated_at)}
+              Diperbarui {formatTanggal(item.data.updated_at)}
             </Text>
           </Pressable>
         ) : (
-          <View key={item.kode} style={styles.kartu}>
+          <View key={item.kode} style={gaya.kartu}>
             <Text style={styles.kode}>{item.kode}</Text>
             <Text style={styles.error}>{item.error}</Text>
             <Pressable onPress={() => handleHapus(item.kode)}>
@@ -103,21 +145,22 @@ export default function LaporanSayaScreen({ onPilih }: Props) {
 }
 
 const styles = StyleSheet.create({
-  container: { padding: 16 },
-  judul: { fontSize: 22, fontWeight: "700", marginBottom: 12 },
-  kosong: { color: "#64748b" },
-  kartu: {
-    backgroundColor: "#fff",
-    borderRadius: 12,
-    padding: 14,
-    marginBottom: 10,
+  chipBaris: { gap: jarak.sm, paddingBottom: jarak.md },
+  chip: {
+    paddingHorizontal: jarak.md,
+    paddingVertical: 7,
+    borderRadius: radius.pil,
+    backgroundColor: warna.kartu,
     borderWidth: 1,
-    borderColor: "#e2e8f0",
-    gap: 6,
+    borderColor: warna.garis,
   },
-  kode: { fontSize: 13, fontWeight: "700", color: "#4f46e5", letterSpacing: 1 },
-  judulLaporan: { fontSize: 16, fontWeight: "700" },
-  waktu: { fontSize: 12, color: "#64748b" },
-  error: { color: "#dc2626" },
-  hapus: { color: "#dc2626", fontWeight: "600" },
+  chipAktif: { backgroundColor: warna.primer, borderColor: warna.primer },
+  chipTeks: { color: warna.teksRedup, fontWeight: "600", fontSize: 13 },
+  chipTeksAktif: { color: "#fff" },
+  kosong: { color: warna.teksRedup, marginTop: jarak.sm },
+  kode: { fontSize: 12, fontWeight: "800", color: warna.primer, letterSpacing: 1.5 },
+  judulLaporan: { fontSize: 17, fontWeight: "800", color: warna.teks, marginVertical: 4 },
+  waktu: { fontSize: 12, color: warna.teksRedup, marginTop: 6 },
+  error: { color: warna.bahaya, marginTop: 4 },
+  hapus: { color: warna.bahaya, fontWeight: "700", marginTop: jarak.sm },
 });
